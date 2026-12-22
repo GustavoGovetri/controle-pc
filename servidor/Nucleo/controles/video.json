@@ -1,0 +1,25 @@
+{
+  "name": "Vídeo e YouTube",
+  "icon": "tv",
+  "order": 2,
+  "rows": [
+    [
+      {"icon": "rewind", "text": "−10 s", "repeat": true, "do": [{"key": ["j"]}]},
+      {"icon": "play", "text": "Tocar / pausar", "w": 1.5, "color": "#2E7D6B", "do": [{"key": ["k"]}]},
+      {"icon": "forward", "text": "+10 s", "repeat": true, "do": [{"key": ["l"]}]}
+    ],
+    [
+      {"icon": "fullscreen", "text": "Tela cheia", "do": [{"key": ["f"]}]},
+      {"text": "Legendas", "do": [{"key": ["c"]}]},
+      {"icon": "next", "text": "Próximo", "do": [{"key": ["shift", "n"]}]}
+    ],
+    [
+      {"icon": "volume_down", "repeat": true, "do": [{"key": ["volumedown"]}]},
+      {"icon": "volume_mute", "do": [{"key": ["volumemute"]}]},
+      {"icon": "volume_up", "repeat": true, "do": [{"key": ["volumeup"]}]}
+    ],
+    [
+      {"icon": "web", "text": "Abrir YouTube", "do": [{"open": "https://www.youtube.com"}]}
+    ]
+  ]
+}

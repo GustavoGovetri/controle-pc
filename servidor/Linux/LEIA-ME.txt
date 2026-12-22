@@ -1,0 +1,22 @@
+Controle PC para Linux (Wayland)
+
+Feito para CachyOS e Arch com KDE Plasma 6.
+
+Instalar (num terminal, dentro desta pasta):
+    ./instalar.sh
+
+Conferir se o mouse e o teclado estão funcionando:
+    ~/.local/lib/controle-pc/controle-pc --testar
+
+Remover:
+    ./instalar.sh --remover
+
+O que o instalador muda no sistema:
+  - copia o programa para ~/.local/lib/controle-pc
+  - /etc/udev/rules.d/70-controle-pc.rules: deixa quem está usando o PC criar um mouse e um teclado virtuais
+  - /etc/modules-load.d/controle-pc.conf: carrega o módulo uinput ao ligar
+  - ufw ou firewalld: libera a porta 9600 só para endereços de rede local
+  - liga o Avahi, para o celular achar o PC sozinho
+
+Emoji e textos longos são colados, então passam pela área de transferência.
+A senha, a porta e os controles ficam em ~/.config/ControlePC.

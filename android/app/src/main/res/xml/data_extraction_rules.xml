@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Do Android 12 em diante, allowBackup="false" não impede a cópia direta para um celular novo. O arquivo "acesso" fica
+  de fora: tem as chaves das senhas e a identidade deste celular, que dois celulares não podem ter igual.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="acesso.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="acesso.xml" />
+    </device-transfer>
+</data-extraction-rules>

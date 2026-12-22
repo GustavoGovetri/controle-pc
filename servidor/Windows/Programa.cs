@@ -1,0 +1,155 @@
+using System.Diagnostics;
+using System.Net;
+using System.Net.NetworkInformation;
+using System.Net.Sockets;
+using System.Reflection;
+using System.ServiceProcess;
+
+namespace ControlePC;
+
+static class Programa
+{
+    const string EventoSair = @"Local\ControlePC.sair";
+
+    /// <summary>Depois de instalar, esta cópia fecha e abre a instalada.</summary>
+    public static bool AbrirInstalado { get; set; }
+
+    /* Opções de linha de comando:
+         --minimizado      abre só na bandeja
+         --dados <pasta>   usa outra pasta em vez de %APPDATA%\ControlePC
+         --local           atende só este PC, sem firewall nem anúncio (testes)
+         --servico, --ajudante, --instalar <porta>, --desinstalar, --liberar-firewall <porta>   uso interno */
+    [STAThread]
+    static int Main(string[] args)
+    {
+        switch (args)
+        {
+            case ["--servico"]:
+                ServiceBase.Run(new Servico());
+                return 0;
+            case ["--ajudante"]:
+                // Em outra thread: a principal pode ter janelas invisíveis do COM, e com elas o Windows não deixa mudar de área.
+                var ajudante = new Thread(() =>
+                {
+                    try { Ajudante.Rodar(); }
+                    catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* já existe um nesta sessão */ }
+                });
+                ajudante.Start();
+                ajudante.Join();
+                return 0;
+        }
+
+        Application.SetColorMode(SystemColorMode.System);
+        ApplicationConfiguration.Initialize();
+        try
+        {
+            switch (args)
+            {
+                case ["--instalar", var porta]:
+                    FecharOutraCopia();
+                    Instalacao.Instalar(int.Parse(porta));
+                    return 0;
+                case ["--liberar-firewall", var porta]:
+                    Firewall.Liberar(int.Parse(porta), Environment.ProcessPath!);
+                    return 0;
+                case ["--desinstalar"]:
+                    if (!Environment.IsPrivilegedProcess) return Sistema.Elevar("--desinstalar") ? 0 : 1;
+                    if (MessageBox.Show("Remover o Controle PC deste computador?", "Controle PC", MessageBoxButtons.YesNo) != DialogResult.Yes) return 1;
+                    FecharOutraCopia();
+                    Instalacao.Remover();
+                    return 0;
+            }
+            Abrir(args);
+            return 0;
+        }
+        catch (Exception e)
+        {
+            MessageBox.Show(e.Message, "Controle PC", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return 1;
+        }
+    }
+
+    static void FecharOutraCopia()
+    {
+        if (!EventWaitHandle.TryOpenExisting(EventoSair, out var sair)) return;
+        using (sair) sair.Set();
+    }
+
+    static void Abrir(string[] args)
+    {
+        var local = args.Contains("--local");
+        var i = Array.IndexOf(args, "--dados");
+        var dados = i >= 0 && i + 1 < args.Length
+            ? Path.GetFullPath(args[i + 1])
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ControlePC");
+        var config = new Configuracao(Path.Combine(dados, "config.json"));
+
+        if (!local && Instalacao.Desatualizada && MessageBox.Show("Este PC já tem outra versão do Controle PC instalada.\n\nTrocar por esta?",
+                "Controle PC", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+            AbrirInstalado = Sistema.Elevar($"--instalar {config.Porta}");
+
+        if (!AbrirInstalado)
+        {
+            // Abrir o programa de novo mostra a janela do que já está rodando.
+            var sufixo = local ? ".teste" : "";
+            using var mostrar = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\ControlePC.mostrar" + sufixo);
+            using var sair = new EventWaitHandle(false, EventResetMode.AutoReset, EventoSair + sufixo);
+            using var unico = new Mutex(false, @"Local\ControlePC.unico" + sufixo);
+            try
+            {
+                if (!unico.WaitOne(3000)) // a cópia anterior pode estar terminando de fechar
+                {
+                    mostrar.Set();
+                    return;
+                }
+            }
+            catch (AbandonedMutexException) { /* a cópia anterior foi encerrada à força; agora é nosso */ }
+            try { Rodar(config, dados, local, args.Contains("--minimizado"), mostrar, sair); }
+            finally { unico.ReleaseMutex(); }
+        }
+        if (AbrirInstalado) Process.Start(new ProcessStartInfo(Instalacao.Exe) { UseShellExecute = true })?.Dispose();
+    }
+
+    static void Rodar(Configuracao config, string dados, bool local, bool minimizado, EventWaitHandle mostrar, EventWaitHandle sair)
+    {
+        using var ajudante = new LigacaoComAjudante(Servico.Ligar);
+        using var pasta = new PastaDeControles(Path.Combine(dados, "controles"), Assembly.GetExecutingAssembly());
+        using var servidor = new Servidor(new ComputadorWindows(ajudante), pasta, config, Environment.MachineName);
+        using var anuncio = new Anuncio();
+        using var janela = new Janela(servidor, pasta, config, ajudante, local);
+        servidor.PedirAprovacao = janela.PedirAprovacao;
+
+        // Pergunta antes de escutar a porta; senão o Windows mostra o aviso dele, que não explica nada.
+        if (!local && !minimizado && !Instalacao.RodandoInstalado && !Firewall.Liberado(config.Porta) && janela.OferecerInstalacao()) return;
+
+        try
+        {
+            servidor.Iniciar(local ? IPAddress.Loopback : IPAddress.Any, config.Porta);
+        }
+        catch (SocketException e)
+        {
+            throw new InvalidOperationException(
+                $"Não foi possível usar a porta {config.Porta}: {e.Message}\n\nPara trocar a porta, edite {Path.Combine(dados, "config.json")}.");
+        }
+
+        void Anunciar()
+        {
+            if (!local && Rede.Enderecos() is [var (ip, placa), ..]) anuncio.Registrar(Environment.MachineName, ip, placa, config.Porta);
+            janela.Atualizar();
+        }
+        Anunciar();
+        NetworkChange.NetworkAddressChanged += (_, _) => janela.NaJanela(Anunciar);
+
+        ajudante.Mudou += () => janela.NaJanela(janela.Atualizar);
+        if (Instalacao.RodandoInstalado) ajudante.Iniciar();
+
+        var esperas = new[]
+        {
+            ThreadPool.RegisterWaitForSingleObject(mostrar, (_, _) => janela.NaJanela(janela.Mostrar), null, -1, false),
+            ThreadPool.RegisterWaitForSingleObject(sair, (_, _) => janela.NaJanela(Application.Exit), null, -1, true),
+        };
+        if (!minimizado) janela.Mostrar();
+        Application.Run();
+        foreach (var espera in esperas) espera.Unregister(null);
+    }
+}

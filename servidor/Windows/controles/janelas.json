@@ -1,0 +1,27 @@
+{
+  "name": "Janelas e atalhos",
+  "icon": "window",
+  "order": 5,
+  "rows": [
+    [
+      {"icon": "copy", "text": "Copiar", "do": [{"key": ["ctrl", "c"]}]},
+      {"icon": "paste", "text": "Colar", "do": [{"key": ["ctrl", "v"]}]},
+      {"icon": "undo", "text": "Desfazer", "do": [{"key": ["ctrl", "z"]}]},
+      {"icon": "save", "text": "Salvar", "do": [{"key": ["ctrl", "s"]}]}
+    ],
+    [
+      {"icon": "left", "text": "Encaixar", "do": [{"key": ["win", "left"]}]},
+      {"icon": "up", "text": "Maximizar", "do": [{"key": ["win", "up"]}]},
+      {"icon": "down", "text": "Diminuir", "do": [{"key": ["win", "down"]}]},
+      {"icon": "right", "text": "Encaixar", "do": [{"key": ["win", "right"]}]}
+    ],
+    [
+      {"icon": "apps", "text": "Todas as janelas", "do": [{"key": ["win", "tab"]}]},
+      {"icon": "display", "text": "Área de trabalho", "do": [{"key": ["win", "d"]}]},
+      {"icon": "camera", "text": "Capturar tela", "do": [{"key": ["win", "shift", "s"]}]}
+    ],
+    [
+      {"icon": "close", "text": "Fechar janela", "color": "#8C3B3B", "confirm": true, "do": [{"key": ["alt", "f4"]}]}
+    ]
+  ]
+}

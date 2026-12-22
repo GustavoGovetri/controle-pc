@@ -1,0 +1,19 @@
+{
+  "name": "Programas",
+  "icon": "apps",
+  "order": 6,
+  "rows": [
+    [
+      {"icon": "folder", "text": "Arquivos", "do": [{"open": "~"}]},
+      {"icon": "web", "text": "Navegador", "do": [{"open": "https://www.google.com"}]}
+    ],
+    [
+      {"icon": "keyboard", "text": "Terminal", "do": [{"open": "konsole"}]},
+      {"icon": "file", "text": "Kate", "do": [{"open": "kate"}]}
+    ],
+    [
+      {"icon": "settings", "text": "Configurações", "do": [{"open": "systemsettings"}]},
+      {"icon": "display", "text": "Monitor do Sistema", "do": [{"open": "plasma-systemmonitor"}]}
+    ]
+  ]
+}

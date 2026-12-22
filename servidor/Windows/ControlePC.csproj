@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationIcon>icone.ico</ApplicationIcon>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>ControlePC</AssemblyName>
+    <RootNamespace>ControlePC</RootNamespace>
+    <Version>2.0.0</Version>
+    <Product>Controle PC</Product>
+    <AssemblyTitle>Controle PC</AssemblyTitle>
+    <!-- Um único .exe com o .NET embutido: roda em qualquer Windows sem instalar nada -->
+    <PublishSingleFile>true</PublishSingleFile>
+    <!-- Sem compressão o arquivo fica maior no disco, mas gasta um quinto da memória: o Windows lê as partes do próprio .exe -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <TieredPGO>false</TieredPGO>
+    <SatelliteResourceLanguages>pt-BR</SatelliteResourceLanguages>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Nucleo/Nucleo.csproj" />
+    <PackageReference Include="QRCoder" Version="1.10.0" />
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.0.*" />
+    <EmbeddedResource Include="controles\*.json" LogicalName="controles/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="icone.ico" LogicalName="icone.ico" />
+    <InternalsVisibleTo Include="Testes" />
+  </ItemGroup>
+
+  <!-- Bibliotecas nativas do WPF, que este programa não usa. Sem elas o .exe não precisa extrair nada para uma pasta
+       temporária, o que seria perigoso no serviço: outro programa poderia trocar os arquivos extraídos. -->
+  <Target Name="SemWpfNativo" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="$([System.String]::new('%(Filename)').EndsWith('_cor3')) And '%(Extension)' == '.dll'" />
+    </ItemGroup>
+  </Target>
+
+</Project>

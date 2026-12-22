@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="fundo">#0E1214</color>
+    <!-- Só o instante antes de o Compose desenhar; as cores do app ficam em Theme.kt. -->
+    <style name="Theme.ControlePC" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/fundo</item>
+    </style>
+</resources>

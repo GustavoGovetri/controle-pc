@@ -1,0 +1,19 @@
+{
+  "name": "Energia",
+  "icon": "power",
+  "order": 7,
+  "rows": [
+    [
+      {"icon": "lock", "text": "Bloquear", "do": [{"system": "lock"}]},
+      {"icon": "display", "text": "Apagar a tela", "do": [{"system": "displayoff"}]}
+    ],
+    [
+      {"icon": "sleep", "text": "Suspender", "confirm": true, "do": [{"system": "sleep"}]},
+      {"icon": "logout", "text": "Sair da conta", "confirm": true, "do": [{"system": "logoff"}]}
+    ],
+    [
+      {"icon": "restart", "text": "Reiniciar", "confirm": true, "do": [{"system": "restart"}]},
+      {"icon": "power", "text": "Desligar", "color": "#8C3B3B", "confirm": true, "do": [{"system": "shutdown"}]}
+    ]
+  ]
+}

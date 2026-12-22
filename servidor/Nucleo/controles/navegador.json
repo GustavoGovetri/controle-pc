@@ -1,0 +1,27 @@
+{
+  "name": "Navegador",
+  "icon": "web",
+  "order": 4,
+  "rows": [
+    [
+      {"icon": "back", "text": "Voltar", "do": [{"key": ["alt", "left"]}]},
+      {"icon": "refresh", "text": "Atualizar", "do": [{"key": ["f5"]}]},
+      {"icon": "forward", "text": "Avançar", "do": [{"key": ["alt", "right"]}]}
+    ],
+    [
+      {"icon": "add", "text": "Nova aba", "do": [{"key": ["ctrl", "t"]}]},
+      {"icon": "close", "text": "Fechar aba", "do": [{"key": ["ctrl", "w"]}]},
+      {"icon": "undo", "text": "Reabrir aba", "do": [{"key": ["ctrl", "shift", "t"]}]}
+    ],
+    [
+      {"icon": "left", "text": "Aba anterior", "do": [{"key": ["ctrl", "shift", "tab"]}]},
+      {"icon": "search", "text": "Endereço", "do": [{"key": ["ctrl", "l"]}]},
+      {"icon": "right", "text": "Próxima aba", "do": [{"key": ["ctrl", "tab"]}]}
+    ],
+    [
+      {"text": "Zoom −", "do": [{"key": ["ctrl", "minus"]}]},
+      {"text": "100%", "do": [{"key": ["ctrl", "0"]}]},
+      {"text": "Zoom +", "do": [{"key": ["ctrl", "plus"]}]}
+    ]
+  ]
+}

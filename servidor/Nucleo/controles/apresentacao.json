@@ -1,0 +1,16 @@
+{
+  "name": "Apresentação",
+  "icon": "slideshow",
+  "order": 3,
+  "rows": [
+    [
+      {"icon": "slideshow", "text": "Iniciar", "do": [{"key": ["f5"]}]},
+      {"icon": "display", "text": "Tela preta", "do": [{"key": ["b"]}]},
+      {"icon": "close", "text": "Sair", "do": [{"key": ["esc"]}]}
+    ],
+    [
+      {"icon": "left", "text": "Voltar", "do": [{"key": ["pageup"]}]},
+      {"icon": "right", "text": "Avançar", "w": 2, "color": "#2E7D6B", "do": [{"key": ["pagedown"]}]}
+    ]
+  ]
+}

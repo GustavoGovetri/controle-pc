@@ -1,0 +1,16 @@
+# Programas gerados por gerar.ps1
+entrega/
+bin/
+obj/
+
+# Chave que assina o app: nunca publicar
+*.jks
+*.keystore
+keystore.properties
+
+local.properties
+.gradle/
+.kotlin/
+.idea/
+.vs/
+build/

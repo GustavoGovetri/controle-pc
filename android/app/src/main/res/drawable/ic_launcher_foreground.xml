@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Um monitor com o cursor do mouse saindo da tela. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M53,66 L35,66 A5,5 0 0 1 30,61 L30,40 A5,5 0 0 1 35,35 L73,35 A5,5 0 0 1 78,40 L78,50"
+        android:strokeWidth="4.5"
+        android:strokeColor="#8FE3D3"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M42,75 L53,75"
+        android:strokeWidth="4.5"
+        android:strokeColor="#8FE3D3"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M56,47 L56,75.5 L62.6,69.4 L66.8,79 L71.8,76.8 L67.7,67.4 L76.6,66.8 Z" />
+</vector>

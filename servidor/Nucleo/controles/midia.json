@@ -1,0 +1,17 @@
+{
+  "name": "Mídia",
+  "icon": "music",
+  "order": 1,
+  "rows": [
+    [
+      {"icon": "previous", "text": "Anterior", "do": [{"key": ["prevtrack"]}]},
+      {"icon": "play", "text": "Tocar / pausar", "w": 1.5, "color": "#2E7D6B", "do": [{"key": ["playpause"]}]},
+      {"icon": "next", "text": "Próxima", "do": [{"key": ["nexttrack"]}]}
+    ],
+    [
+      {"icon": "volume_down", "text": "Volume −", "repeat": true, "do": [{"key": ["volumedown"]}]},
+      {"icon": "volume_mute", "text": "Mudo", "do": [{"key": ["volumemute"]}]},
+      {"icon": "volume_up", "text": "Volume +", "repeat": true, "do": [{"key": ["volumeup"]}]}
+    ]
+  ]
+}

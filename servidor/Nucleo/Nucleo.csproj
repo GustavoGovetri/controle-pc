@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Tudo o que é igual no Windows e no Linux: protocolo, controles, configuração e rede -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>ControlePC.Nucleo</AssemblyName>
+    <RootNamespace>ControlePC</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="controles\*.json" LogicalName="controles/%(Filename)%(Extension)" />
+    <InternalsVisibleTo Include="ControlePC" />
+    <InternalsVisibleTo Include="controle-pc" />
+    <InternalsVisibleTo Include="Testes" />
+  </ItemGroup>
+
+</Project>

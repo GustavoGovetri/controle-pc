@@ -1,0 +1,19 @@
+{
+  "name": "Programas",
+  "icon": "apps",
+  "order": 6,
+  "rows": [
+    [
+      {"icon": "folder", "text": "Arquivos", "do": [{"open": "explorer.exe"}]},
+      {"icon": "web", "text": "Navegador", "do": [{"open": "https://www.google.com"}]}
+    ],
+    [
+      {"icon": "file", "text": "Bloco de Notas", "do": [{"open": "notepad.exe"}]},
+      {"icon": "add", "text": "Calculadora", "do": [{"open": "calc.exe"}]}
+    ],
+    [
+      {"icon": "settings", "text": "Configurações", "do": [{"open": "ms-settings:"}]},
+      {"icon": "display", "text": "Gerenciador de Tarefas", "do": [{"key": ["ctrl", "shift", "esc"]}]}
+    ]
+  ]
+}
