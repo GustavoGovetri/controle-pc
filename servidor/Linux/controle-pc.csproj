@@ -8,7 +8,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <Version>2.0.0</Version>
+    <Version>2.0.1</Version>
     <Product>Controle PC</Product>
     <!-- Leva o .NET junto: roda em qualquer distribuição sem instalar nada -->
     <PublishSingleFile>true</PublishSingleFile>

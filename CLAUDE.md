@@ -1,6 +1,6 @@
 # Controle PC: contexto do projeto
 
-Este arquivo resume a conversa em que o projeto foi feito, para outra sessão do Claude continuar sem ter que redescobrir nada. Situação em 22/12/2026, versão 2.0.
+Este arquivo resume a conversa em que o projeto foi feito, para outra sessão do Claude continuar sem ter que redescobrir nada. Situação em 22/12/2026, versão 2.0.1.
 
 ## O que é
 
@@ -45,7 +45,9 @@ dotnet test servidor\Testes\Testes.csproj      # 79 testes
 cd android; .\gradlew.bat testDebugUnitTest lintRelease   # 67 testes
 ```
 
-- O `JAVA_HOME` pode ser o `jbr` do Android Studio; o `gerar.ps1` já o define.
+- O `JAVA_HOME` pode ser o `jbr` do Android Studio; sem `JAVA_HOME`, o `gerar.ps1` usa esse.
+- Este projeto não deixa ferramentas instaladas no PC do dono. A 2.0.1 foi gerada com versões portáteis (.NET SDK, Java 21 e linha de comando do Android em uma pasta temporária, com `DOTNET_CLI_HOME`, `NUGET_PACKAGES`, `GRADLE_USER_HOME` e `ANDROID_USER_HOME` apontando para ela), apagadas no fim. Pergunte antes de instalar algo.
+- Ao mudar a versão: `<Version>` nos dois `.csproj` do servidor, e `versionName` e `versionCode` em `android/app/build.gradle.kts`.
 - Sem a chave de assinatura, o `gerar.ps1` para na etapa do app. Use `.\gradlew.bat assembleDebug`, ou crie a sua chave e um `keystore.properties` com `storeFile`, `storePassword`, `keyAlias` e `keyPassword`.
 - Para testar o servidor sem mexer no firewall nem se anunciar na rede: `ControlePC.exe --local --minimizado --dados <pasta>`. É também o único modo que aceita um emulador neste mesmo PC, e nele o ajudante do UAC fica desligado.
 
@@ -90,6 +92,7 @@ A instalação (`--instalar`, um único UAC) copia o programa, cria o serviço, 
 1. **Estudo (21/12).** Pesquisa sobre o Unified Remote: servidor que simula mouse e teclado, controles como pastas no servidor, falhas graves de segurança conhecidas. Foram escolhidos Kotlin com Compose, pelo acesso direto a toque e rede, e C# com .NET 10, pelo acesso às APIs do Windows e por levar o .NET no executável.
 2. **Versão 1 (21 e 22/12).** Servidor Windows e app, sem senha, com touchpad, teclado, atalhos e controles.
 3. **Versão 2 (22/12).** O dono relatou que o controle parava com a janela do UAC aberta. Vieram a correção, a senha com aprovação, a redução de memória, o servidor Linux e as mudanças no app (senha, espera pela aprovação, teclas "Meta" quando o PC é Linux).
+4. **Versão 2.0.1 (22/12).** Correções enviadas por `gabrielniimi` no pull request 1: trava ao instalar no modo escuro, app que fechava ao ler o QR code, início com o Windows e recusa de conexões do próprio PC.
 
 ## Problemas já resolvidos (para não voltarem)
 

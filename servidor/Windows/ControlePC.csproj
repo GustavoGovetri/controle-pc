@@ -10,7 +10,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>ControlePC</AssemblyName>
     <RootNamespace>ControlePC</RootNamespace>
-    <Version>2.0.0</Version>
+    <Version>2.0.1</Version>
     <Product>Controle PC</Product>
     <AssemblyTitle>Controle PC</AssemblyTitle>
     <!-- Um único .exe com o .NET embutido: roda em qualquer Windows sem instalar nada -->

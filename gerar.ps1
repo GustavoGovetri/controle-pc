@@ -1,9 +1,9 @@
-# Gera de novo os programas em entrega\. Precisa do SDK do .NET 10 e do Android Studio.
+# Gera de novo os programas em entrega\. Precisa do SDK do .NET 10 e do Android Studio, ou de um Java 21 em JAVA_HOME e do SDK do Android.
 $ErrorActionPreference = 'Stop'
 $entrega = Join-Path $PSScriptRoot 'entrega'
 $projeto = Join-Path $PSScriptRoot 'servidor\Windows\ControlePC.csproj'
 $linux = Join-Path $PSScriptRoot 'servidor\Linux'
-$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
+if (-not $env:JAVA_HOME) { $env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr' }
 
 function Exigir($oque) { if ($LASTEXITCODE) { throw "$oque falhou" } }
 
@@ -28,8 +28,12 @@ Push-Location (Join-Path $PSScriptRoot 'android')
 try {
     .\gradlew.bat assembleRelease
     Exigir 'App Android'
-    $apk = Get-ChildItem -Recurse -Filter 'app-release.apk' app, "$env:USERPROFILE\Android\build-controlepc" -ErrorAction SilentlyContinue |
-        Sort-Object LastWriteTime | Select-Object -Last 1
+    # local.properties pode levar a pasta de build para outro lugar
+    $build = 'app\build'
+    if ((Test-Path local.properties) -and ((Get-Content local.properties -Raw) -match '(?m)^build\.dir=(.+?)\s*$')) {
+        $build = Join-Path ($Matches[1] -replace '\\(.)', '$1') 'app'
+    }
+    $apk = Get-Item (Join-Path $build 'outputs\apk\release\app-release.apk')
     Copy-Item $apk.FullName (Join-Path $entrega 'ControlePC.apk') -Force
 }
 finally { Pop-Location }
