@@ -39,10 +39,9 @@ static class Programa
                 return 0;
         }
 
-        Application.SetColorMode(SystemColorMode.System);
-        ApplicationConfiguration.Initialize();
         try
         {
+            ApplicationConfiguration.Initialize();
             switch (args)
             {
                 case ["--instalar", var porta]:
@@ -59,14 +58,24 @@ static class Programa
                     Instalacao.Remover();
                     return 0;
             }
+            // No modo escuro, SetColorMode manda uma mensagem para a janela da outra cópia aberta e espera a resposta.
+            // Por isso fica depois do Initialize, que não aceita janelas criadas antes dele, e fora da instalação, em que
+            // a outra cópia está esperando por esta.
+            Application.SetColorMode(SystemColorMode.System);
             Abrir(args);
             return 0;
         }
         catch (Exception e)
         {
-            MessageBox.Show(e.Message, "Controle PC", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MostrarErro(e.Message);
             return 1;
         }
+    }
+
+    public static void MostrarErro(string mensagem)
+    {
+        using var naFrente = new Form { TopMost = true }; // atrás de outra janela, a instalação ficaria parada sem ninguém saber
+        MessageBox.Show(naFrente, mensagem, "Controle PC", MessageBoxButtons.OK, MessageBoxIcon.Error);
     }
 
     static void FecharOutraCopia()
@@ -86,7 +95,7 @@ static class Programa
 
         if (!local && Instalacao.Desatualizada && MessageBox.Show("Este PC já tem outra versão do Controle PC instalada.\n\nTrocar por esta?",
                 "Controle PC", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
-            AbrirInstalado = Sistema.Elevar($"--instalar {config.Porta}");
+            AbrirInstalado = Espera.Elevar($"--instalar {config.Porta}");
 
         if (!AbrirInstalado)
         {
@@ -121,6 +130,7 @@ static class Programa
 
         // Pergunta antes de escutar a porta; senão o Windows mostra o aviso dele, que não explica nada.
         if (!local && !minimizado && !Instalacao.RodandoInstalado && !Firewall.Liberado(config.Porta) && janela.OferecerInstalacao()) return;
+        sair.Reset(); // uma instalação que falhou no meio pode ter pedido para esta cópia fechar
 
         try
         {
@@ -146,7 +156,7 @@ static class Programa
         var esperas = new[]
         {
             ThreadPool.RegisterWaitForSingleObject(mostrar, (_, _) => janela.NaJanela(janela.Mostrar), null, -1, false),
-            ThreadPool.RegisterWaitForSingleObject(sair, (_, _) => janela.NaJanela(Application.Exit), null, -1, true),
+            ThreadPool.RegisterWaitForSingleObject(sair, (_, _) => janela.NaJanela(Application.Exit), null, -1, false),
         };
         if (!minimizado) janela.Mostrar();
         Application.Run();

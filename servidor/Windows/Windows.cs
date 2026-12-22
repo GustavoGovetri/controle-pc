@@ -147,13 +147,26 @@ static class Sistema
             throw new InvalidOperationException($"O Windows recusou uma etapa ({programa} {argumentos[0]}, erro {codigo}).");
     }
 
-    /// <summary>Roda outra cópia deste programa como administrador. Falso se o usuário recusar ou se der erro.</summary>
-    public static bool Elevar(string argumentos)
+    /// <summary>
+    /// Roda outra cópia deste programa como administrador e espera ela terminar. Falso se o usuário recusar ou se der erro.
+    /// Quem tem janela chama por <see cref="Espera"/>, para ela não congelar.
+    /// </summary>
+    /// <param name="janela">Quem pede. Sem isso, o Windows pode deixar o pedido só piscando na barra de tarefas.</param>
+    public static bool Elevar(string argumentos, nint janela = 0)
     {
         try
         {
-            using var p = Process.Start(new ProcessStartInfo(Environment.ProcessPath!, argumentos) { Verb = "runas", UseShellExecute = true });
+            using var p = Process.Start(new ProcessStartInfo(Environment.ProcessPath!, argumentos)
+            {
+                Verb = "runas",
+                UseShellExecute = true,
+                ErrorDialog = janela != 0, // o .NET só informa a janela ao Windows com isto ligado
+                ErrorDialogParentHandle = janela,
+            });
             p?.WaitForExit();
+            // Com 1, a outra cópia já mostrou o motivo. Qualquer outro código é ela ter quebrado sem dizer nada.
+            if (p?.ExitCode is not (null or 0 or 1) and var codigo)
+                throw new InvalidOperationException($"O programa parou no meio e nada foi concluído (erro 0x{codigo:X8}).");
             return p?.ExitCode == 0;
         }
         catch (Win32Exception) { return false; }

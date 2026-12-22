@@ -41,7 +41,7 @@ Precisa do SDK do .NET 10, do Android Studio e do SDK do Android (plataforma 37.
 
 ```powershell
 .\gerar.ps1                                    # tudo, em entrega\
-dotnet test servidor\Testes\Testes.csproj      # 56 testes
+dotnet test servidor\Testes\Testes.csproj      # 60 testes
 cd android; .\gradlew.bat testDebugUnitTest lintRelease   # 67 testes
 ```
 
@@ -99,11 +99,12 @@ A instalação (`--instalar`, um único UAC) copia o programa, cria o serviço, 
 - O teclado virtual do Linux declara a luz do Caps Lock, para dar para saber se ele está ligado.
 - No Linux, `ć` é colado, porque em português acento agudo e `c` formam `ç`.
 - `servidor/Directory.Build.props` tira dos executáveis o caminho das pastas de quem os gerou. Confira isso antes de publicar uma release.
+- A instalação travava ou quebrava com o Windows no modo escuro. `Application.SetColorMode` manda uma mensagem para a janela de outra cópia aberta do programa e espera a resposta, e essa cópia estava parada esperando o instalador. Por isso `SetColorMode` só é chamado no programa normal, depois do `Initialize`, e quem pede administrador espera pela classe `Espera`, que não congela a janela.
 - `instalar.sh` e `gradlew` precisam de fim de linha LF; o `.gitattributes` cuida disso.
 
 ## O que foi testado
 
-- **Automáticos:** 56 testes do servidor e 67 do app, todos aprovados.
+- **Automáticos:** 60 testes do servidor e 67 do app, todos aprovados.
 - **UAC de verdade**, com o programa instalado: dois pedidos respondidos com "Não" pela rede, um com Esc e outro com clique do mouse.
 - **App em emulador com Android 16:** gestos, teclas e digitação (na versão 1); senha certa e errada, aprovação, recusa, QR code com a senha e teclas do Linux (na versão 2, com o servidor Windows real ou um servidor de mentira).
 - **Programa Linux aberto no Windows:** a janela, o ícone da bandeja e a entrada com senha funcionaram.

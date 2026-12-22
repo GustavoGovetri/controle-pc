@@ -35,6 +35,77 @@ sealed class Pergunta : Form
     }
 }
 
+/// <summary>
+/// Fica na tela enquanto o Windows pede a confirmação de administrador e a outra cópia do programa trabalha.
+/// O trabalho roda em outra thread: na da janela, o programa parecia travado.
+/// </summary>
+sealed class Espera : Form
+{
+    readonly Func<nint, bool> _trabalho;
+    bool _pronto, _resultado;
+
+    /// <summary>Falso se o usuário recusar, desistir ou se der erro.</summary>
+    public static bool Elevar(string argumentos)
+    {
+        string? erro = null;
+        var certo = Rodar(janela =>
+        {
+            try { return Sistema.Elevar(argumentos, janela); }
+            catch (InvalidOperationException e) { erro = e.Message; return false; }
+        });
+        if (erro is not null) Programa.MostrarErro(erro);
+        return certo;
+    }
+
+    /// <param name="trabalho">Recebe a janela que está esperando.</param>
+    internal static bool Rodar(Func<nint, bool> trabalho)
+    {
+        using var espera = new Espera(trabalho);
+        espera.ShowDialog();
+        return espera._resultado;
+    }
+
+    Espera(Func<nint, bool> trabalho)
+    {
+        _trabalho = trabalho;
+        AutoScaleDimensions = new(96, 96);
+        AutoScaleMode = AutoScaleMode.Dpi;
+        (Font, Text) = (new("Segoe UI", 10), "Controle PC");
+        FormBorderStyle = FormBorderStyle.FixedDialog;
+        MaximizeBox = MinimizeBox = false;
+        StartPosition = FormStartPosition.CenterScreen;
+        AutoSize = true;
+        AutoSizeMode = AutoSizeMode.GrowAndShrink;
+
+        var titulo = Janela.Rotulo("Esperando a sua confirmação...");
+        titulo.Font = new("Segoe UI Semibold", 13);
+        var texto = Janela.Rotulo("Responda \"Sim\" ao pedido do Windows, aqui no computador.\n\nSe ele não apareceu, clique no escudo que está piscando na barra de tarefas.");
+        var desistir = Janela.Botao("Desistir");
+        desistir.Click += (_, _) => Close();
+
+        var tudo = new FlowLayoutPanel { AutoSize = true, FlowDirection = FlowDirection.TopDown, WrapContents = false, Padding = new(20) };
+        tudo.Controls.AddRange([titulo, texto, desistir]);
+        Controls.Add(tudo);
+    }
+
+    protected override async void OnShown(EventArgs e)
+    {
+        base.OnShown(e);
+        var janela = Handle;
+        var resultado = await Task.Run(() => _trabalho(janela));
+        if (IsDisposed) return; // desistiu
+        (_pronto, _resultado) = (true, resultado);
+        Close();
+    }
+
+    protected override void OnFormClosing(FormClosingEventArgs e)
+    {
+        // A cópia que instala manda esta fechar. É preciso esperar a instalação acabar, para depois abrir a instalada.
+        if (e.CloseReason == CloseReason.ApplicationExitCall && !_pronto) e.Cancel = true;
+        base.OnFormClosing(e);
+    }
+}
+
 /// <summary>Trocar a senha e esquecer os celulares aprovados.</summary>
 sealed class SenhaECelulares : Form
 {
