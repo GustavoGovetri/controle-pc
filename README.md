@@ -25,6 +25,8 @@ O resultado fica na pasta `entrega`. O app precisa de uma chave de assinatura su
 
 ## Instalar
 
+Baixe os programas na página de [Releases](https://github.com/GustavoGovetri/controle-pc/releases/latest).
+
 - **Windows:** abra o `ControlePC.exe` e aceite instalar.
 - **Linux:** extraia o `ControlePC-Linux.tar.gz` e rode `./instalar.sh` dentro da pasta.
 - **Android 8 ou mais novo:** instale o `ControlePC.apk`.

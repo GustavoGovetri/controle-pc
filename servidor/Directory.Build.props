@@ -1,0 +1,9 @@
+<Project>
+  <PropertyGroup>
+    <!-- Sem isto, os programas levariam nos símbolos o caminho das pastas de quem os gerou -->
+    <PathMap>$(MSBuildThisFileDirectory)=/servidor/</PathMap>
+    <EnableSourceLink>false</EnableSourceLink>
+    <!-- A versão aparece em Configurações > Aplicativos: só 2.0.0, sem o código do commit -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+</Project>

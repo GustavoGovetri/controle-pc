@@ -33,7 +33,7 @@ O dono do projeto fala português do Brasil. Responda em pt-BR; a interface, os 
 
 - `android/controlepc.jks` e `android/keystore.properties`: a chave que assina o app. O dono tem os arquivos. **Nunca os publique nem mostre a senha.** Um APK assinado com outra chave não instala por cima do atual.
 - `android/local.properties`: caminho do SDK e, opcionalmente, `build.dir` para tirar a pasta de build de um caminho longo demais.
-- `entrega/`: os executáveis. Só o `ControlePC.exe` já passa dos 100 MB que o GitHub aceita por arquivo.
+- `entrega/`: os executáveis. Só o `ControlePC.exe` já passa dos 100 MB que o GitHub aceita por arquivo no Git. Os prontos ficam nas [Releases](https://github.com/GustavoGovetri/controle-pc/releases).
 
 ## Como gerar e testar
 
@@ -98,6 +98,7 @@ A instalação (`--instalar`, um único UAC) copia o programa, cria o serviço, 
 - No Linux, o servidor só começa a escutar depois que a janela pode perguntar pela aprovação; antes disso, um celular novo seria recusado sem pergunta.
 - O teclado virtual do Linux declara a luz do Caps Lock, para dar para saber se ele está ligado.
 - No Linux, `ć` é colado, porque em português acento agudo e `c` formam `ç`.
+- `servidor/Directory.Build.props` tira dos executáveis o caminho das pastas de quem os gerou. Confira isso antes de publicar uma release.
 - `instalar.sh` e `gradlew` precisam de fim de linha LF; o `.gitattributes` cuida disso.
 
 ## O que foi testado
