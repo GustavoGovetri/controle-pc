@@ -35,6 +35,98 @@ sealed class Pergunta : Form
     }
 }
 
+/// <summary>
+/// Fica na tela enquanto o Windows pede a confirmação de administrador e a outra cópia do programa trabalha.
+/// O trabalho roda em outra thread: na da janela, o programa parecia travado.
+/// </summary>
+sealed class Espera : Form
+{
+    readonly Func<nint, bool> _trabalho;
+    readonly Ficha _ficha;
+    readonly string _emAndamento;
+    readonly Label _titulo = Janela.Rotulo("Esperando a sua confirmação..."), _texto = Janela.Rotulo(
+        "Responda \"Sim\" ao pedido do Windows, aqui no computador.\n\nSe ele não apareceu, clique no escudo que está piscando na barra de tarefas.");
+    readonly Button _desistir = Janela.Botao("Desistir");
+    bool _pronto, _resultado;
+
+    /// <summary>Falso se o usuário recusar, desistir ou se der erro.</summary>
+    /// <param name="argumentos">A opção da linha de comando; a ficha vai no fim.</param>
+    /// <param name="emAndamento">O que a janela diz quando não dá mais para desistir.</param>
+    public static bool Elevar(string argumentos, string emAndamento)
+    {
+        string? erro = null;
+        using var ficha = new Ficha();
+        var certo = Rodar(janela =>
+        {
+            try { return Sistema.Elevar($"{argumentos} {ficha.Id}", janela); }
+            catch (InvalidOperationException e) { erro = e.Message; return false; }
+        }, ficha, emAndamento);
+        if (erro is not null) Programa.MostrarErro(erro);
+        return certo;
+    }
+
+    /// <param name="trabalho">Recebe a janela que está esperando.</param>
+    internal static bool Rodar(Func<nint, bool> trabalho, Ficha ficha, string emAndamento)
+    {
+        using var espera = new Espera(trabalho, ficha, emAndamento);
+        espera.ShowDialog();
+        return espera._resultado;
+    }
+
+    Espera(Func<nint, bool> trabalho, Ficha ficha, string emAndamento)
+    {
+        (_trabalho, _ficha, _emAndamento) = (trabalho, ficha, emAndamento);
+        AutoScaleDimensions = new(96, 96);
+        AutoScaleMode = AutoScaleMode.Dpi;
+        (Font, Text) = (new("Segoe UI", 10), "Controle PC");
+        FormBorderStyle = FormBorderStyle.FixedDialog;
+        MaximizeBox = MinimizeBox = false;
+        StartPosition = FormStartPosition.CenterScreen;
+        AutoSize = true;
+        AutoSizeMode = AutoSizeMode.GrowAndShrink;
+
+        _titulo.Font = new("Segoe UI Semibold", 13);
+        _desistir.Click += (_, _) => Close();
+
+        var tudo = new FlowLayoutPanel { AutoSize = true, FlowDirection = FlowDirection.TopDown, WrapContents = false, Padding = new(20) };
+        tudo.Controls.AddRange([_titulo, _texto, _desistir]);
+        Controls.Add(tudo);
+    }
+
+    protected override async void OnShown(EventArgs e)
+    {
+        base.OnShown(e);
+        var janela = Handle;
+        var resultado = await Task.Run(() => _trabalho(janela));
+        if (IsDisposed) return; // desistiu
+        (_pronto, _resultado) = (true, resultado);
+        Close();
+    }
+
+    protected override void OnFormClosing(FormClosingEventArgs e)
+    {
+        if (!_pronto)
+            e.Cancel = e.CloseReason switch
+            {
+                CloseReason.WindowsShutDown or CloseReason.TaskManagerClosing => false,
+                // A cópia que instala manda esta fechar. É preciso esperar a instalação acabar, para depois abrir a instalada.
+                CloseReason.ApplicationExitCall => true,
+                _ => !Desistir(),
+            };
+        base.OnFormClosing(e);
+    }
+
+    /// <summary>Falso se já responderam "Sim": aí o jeito é esperar o fim.</summary>
+    bool Desistir()
+    {
+        if (_ficha.Pegar()) return true;
+        _titulo.Text = _emAndamento;
+        _texto.Text = "Já começou e não dá mais para desistir. Espere um instante.";
+        _desistir.Enabled = false;
+        return false;
+    }
+}
+
 /// <summary>Trocar a senha e esquecer os celulares aprovados.</summary>
 sealed class SenhaECelulares : Form
 {

@@ -41,7 +41,7 @@ public sealed class ServidorTestes : IDisposable
         _pasta = new(Path.Combine(_dados, "controles"), typeof(ComputadorWindows).Assembly);
         _config = new(Path.Combine(_dados, "config.json"));
         _config.Aprovar(Id, "Celular de teste");
-        _servidor = new(_pc, _pasta, _config, "PC-TESTE") { PrazoParaEntrar = TimeSpan.FromSeconds(2) };
+        _servidor = new(_pc, _pasta, _config, "PC-TESTE") { PrazoParaEntrar = TimeSpan.FromSeconds(2), AceitarLoopback = true };
         _servidor.Iniciar(IPAddress.Loopback, 0);
     }
 
@@ -307,6 +307,17 @@ public sealed class ServidorTestes : IDisposable
     }
 
     [Fact]
+    public void Programa_deste_PC_e_recusado_fora_do_modo_de_teste()
+    {
+        using var normal = new Servidor(_pc, _pasta, _config, "PC-TESTE");
+        normal.Iniciar(IPAddress.Loopback, 0);
+        using var c = new Celular(normal.Porta);
+        try { c.Enviar(new { t = "hello", v = 2, name = "Impostor", id = Id }); }
+        catch (IOException) { /* fechado antes de escrever */ }
+        Assert.True(c.FoiFechado());
+    }
+
+    [Fact]
     public void Janela_de_administrador_gera_um_aviso_so()
     {
         using var c = Conectar(out _);
@@ -403,11 +414,31 @@ public sealed partial class ControlesTestes
 
     [Theory]
     [InlineData("192.168.0.2", "192.168.0.40", true)]
-    [InlineData("127.0.0.1", "127.0.0.1", true)]
+    [InlineData("127.0.0.1", "127.0.0.1", false)]
+    [InlineData("192.168.0.2", "127.0.0.5", false)]
+    [InlineData("192.168.0.2", "192.168.0.2", false)]   // este PC, pelo próprio endereço
+    [InlineData("192.168.0.2", "10.0.0.7", false)]      // este PC, pelo endereço de outra placa
     [InlineData("192.168.0.2", "8.8.8.8", false)]       // porta aberta no roteador
     [InlineData("26.10.20.30", "26.1.2.3", false)]      // Radmin VPN
-    public void So_aceita_quem_esta_na_rede_local(string daqui, string deLa, bool aceita) =>
-        Assert.Equal(aceita, Rede.Aceita(new(IPAddress.Parse(daqui), 9600), new(IPAddress.Parse(deLa), 50000)));
+    public void So_aceita_outro_aparelho_da_rede_local(string daqui, string deLa, bool aceita) =>
+        Assert.Equal(aceita, Rede.Aceita(new(IPAddress.Parse(daqui), 9600), new(IPAddress.Parse(deLa), 50000),
+            [IPAddress.Parse("192.168.0.2"), IPAddress.Parse("10.0.0.7")]));
+
+    [Fact]
+    public void Modo_de_teste_aceita_loopback_e_mais_nada_de_diferente()
+    {
+        static bool Aceita(string daqui, string deLa) => Rede.Aceita(new(IPAddress.Parse(daqui), 9600), new(IPAddress.Parse(deLa), 50000), [], aceitarLoopback: true);
+        Assert.True(Aceita("127.0.0.1", "127.0.0.1"));
+        Assert.False(Aceita("192.168.0.2", "8.8.8.8"));
+    }
+
+    [Fact]
+    public void Lista_de_enderecos_deste_PC_inclui_todos_os_que_o_programa_mostra()
+    {
+        var todos = Rede.TodosOsEnderecos().ToList();
+        Assert.Contains(IPAddress.Loopback, todos);
+        Assert.All(Rede.Enderecos(), e => Assert.Contains(e.Ip, todos));
+    }
 
     [Fact]
     public void Config_antiga_ganha_senha_e_mantem_a_porta()

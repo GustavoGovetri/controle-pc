@@ -22,7 +22,8 @@ static class Canal
 
 /// <summary>Lado do programa: manda para o ajudante, se ele estiver instalado.</summary>
 /// <param name="ligarServico">Faz nascer o ajudante da sessão dada.</param>
-sealed class LigacaoComAjudante(Action<int> ligarServico) : IDisposable
+/// <param name="canal">Só os testes mudam, para não disputar o canal com o programa instalado.</param>
+sealed class LigacaoComAjudante(Action<int> ligarServico, string? canal = null) : IDisposable
 {
     readonly Lock _trava = new();
     readonly CancellationTokenSource _fim = new();
@@ -52,7 +53,7 @@ sealed class LigacaoComAjudante(Action<int> ligarServico) : IDisposable
         {
             var sessao = Process.GetCurrentProcess().SessionId;
             ligarServico(sessao);
-            cano = new(".", Canal.Nome(sessao), PipeDirection.Out, PipeOptions.None, TokenImpersonationLevel.Anonymous);
+            cano = new(".", canal ?? Canal.Nome(sessao), PipeDirection.Out, PipeOptions.None, TokenImpersonationLevel.Anonymous);
             cano.Connect(5000);
             lock (_trava) _saida = new(new BufferedStream(cano));
             return true;
@@ -105,7 +106,7 @@ static class Ajudante
 {
     static readonly TimeSpan PrazoParaLigar = TimeSpan.FromSeconds(20);
 
-    public static void Rodar()
+    public static void Rodar(string? canal = null)
     {
         SetProcessDpiAwarenessContext(-4); // coordenadas em pixels de verdade, como no programa
         var acesso = new PipeSecurity();
@@ -113,7 +114,7 @@ static class Ajudante
         acesso.AddAccessRule(new(new SecurityIdentifier(WellKnownSidType.InteractiveSid, null), PipeAccessRights.ReadWrite, AccessControlType.Allow));
         acesso.AddAccessRule(new(WindowsIdentity.GetCurrent().User!, PipeAccessRights.FullControl, AccessControlType.Allow));
         // Se já houver um ajudante nesta sessão, FirstPipeInstance faz este falhar; Programa trata o erro.
-        using var cano = NamedPipeServerStreamAcl.Create(Canal.Nome(Process.GetCurrentProcess().SessionId), PipeDirection.In, 1,
+        using var cano = NamedPipeServerStreamAcl.Create(canal ?? Canal.Nome(Process.GetCurrentProcess().SessionId), PipeDirection.In, 1,
             PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.FirstPipeInstance, 0, 0, acesso);
 
         using (var prazo = new CancellationTokenSource(PrazoParaLigar))

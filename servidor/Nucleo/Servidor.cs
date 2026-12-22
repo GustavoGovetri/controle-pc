@@ -25,6 +25,8 @@ sealed class Servidor(IComputador pc, PastaDeControles pasta, Configuracao confi
 
     /// <summary>Do começo da conexão até o fim da senha.</summary>
     public TimeSpan PrazoParaEntrar { get; init; } = TimeSpan.FromSeconds(10);
+    /// <summary>Atende programas deste mesmo PC. Só para o modo de teste (--local).</summary>
+    public bool AceitarLoopback { get; init; }
     public IEnumerable<string> Conectados => _clientes.Keys.Select(c => c.Nome).Order();
     public int Porta => ((IPEndPoint)_escuta!.LocalEndpoint).Port;
     public event Action? Mudou;
@@ -56,7 +58,7 @@ sealed class Servidor(IComputador pc, PastaDeControles pasta, Configuracao confi
     async Task Atender(TcpClient tcp)
     {
         using var _ = tcp;
-        if (!Rede.Aceita(tcp.Client.LocalEndPoint as IPEndPoint, tcp.Client.RemoteEndPoint as IPEndPoint)) return;
+        if (!Rede.Aceita(tcp.Client.LocalEndPoint as IPEndPoint, tcp.Client.RemoteEndPoint as IPEndPoint, Rede.TodosOsEnderecos(), AceitarLoopback)) return;
         tcp.NoDelay = true;
         using var prazo = CancellationTokenSource.CreateLinkedTokenSource(_fim.Token);
         using var cliente = new Cliente(tcp.GetStream(), ((IPEndPoint)tcp.Client.RemoteEndPoint!).Address, prazo);

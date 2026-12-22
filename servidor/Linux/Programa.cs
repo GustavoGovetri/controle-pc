@@ -67,7 +67,7 @@ static class Programa
         var nome = Environment.MachineName;
         using var pc = new ComputadorLinux();
         using var pasta = new PastaDeControles(Path.Combine(dados, "controles"), Assembly.GetExecutingAssembly());
-        using var servidor = new Servidor(pc, pasta, config, nome);
+        using var servidor = new Servidor(pc, pasta, config, nome) { AceitarLoopback = local };
         using var anuncio = new Anuncio();
         using var pedidos = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
         pedidos.Bind(new UnixDomainSocketEndPoint(canal));
