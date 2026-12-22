@@ -1,6 +1,8 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Security.AccessControl;
 using System.Security.Cryptography;
+using System.Security.Principal;
 using Microsoft.Win32;
 
 namespace ControlePC;
@@ -54,6 +56,15 @@ static class InicioComWindows
             else chave.DeleteValue(Nome, throwOnMissingValue: false);
         }
     }
+
+    /// <summary>Se a opção foi marcada em outra cópia do programa, passa a abrir esta. Não liga a opção de quem a desligou.</summary>
+    public static void ApontarParaEsteExe()
+    {
+        using var chave = Registry.CurrentUser.OpenSubKey(Chave, writable: true);
+        if (PrecisaCorrigir(chave?.GetValue(Nome) as string, Comando)) chave!.SetValue(Nome, Comando);
+    }
+
+    internal static bool PrecisaCorrigir(string? atual, string esperado) => atual is not null && atual != esperado;
 }
 
 /// <summary>
@@ -68,6 +79,13 @@ static class Instalacao
     const string Desinstalar = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\ControlePC";
 
     public static bool RodandoInstalado => string.Equals(Environment.ProcessPath, Exe, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// O Windows ligou e chamou a cópia antiga, de antes da instalação: quem deve abrir é a instalada, que liga o ajudante.
+    /// Com --dados não, porque a instalada abriria com outra pasta.
+    /// </summary>
+    internal static bool DeveAbrirInstalada(string[] args, bool rodandoInstalado, bool instalado) =>
+        instalado && !rodandoInstalado && args.Contains("--minimizado") && !args.Contains("--local") && !args.Contains("--dados");
 
     /// <summary>Há uma cópia instalada, e ela é diferente deste programa.</summary>
     public static bool Desatualizada
@@ -130,14 +148,59 @@ static class Instalacao
     }
 }
 
+/// <summary>
+/// Vale por uma tentativa de instalar. Quem pega primeiro decide: a cópia que roda como administrador, e aí instala, ou
+/// quem clicou em Desistir, e aí um "Sim" atrasado não faz nada.
+/// </summary>
+sealed class Ficha : IDisposable
+{
+    const string Prefixo = @"Local\ControlePC.ficha.";
+    readonly EventWaitHandle _evento;
+
+    public string Id { get; } = Guid.NewGuid().ToString("N");
+
+    public Ficha() => _evento = Sistema.CriarEvento(Prefixo + Id, sinalizado: true);
+
+    public bool Pegar() => _evento.WaitOne(0);
+
+    /// <summary>Do lado do administrador. Falso se já foi usada ou se quem pediu desistiu ou fechou.</summary>
+    public static bool Pegar(string id)
+    {
+        if (!EventWaitHandle.TryOpenExisting(Prefixo + id, out var evento)) return false;
+        using (evento) return evento.WaitOne(0);
+    }
+
+    public void Dispose() => _evento.Dispose();
+}
+
 static class Sistema
 {
+    /// <summary>
+    /// Evento que a cópia que roda como administrador também consegue abrir. Numa conta comum, quem confirma o pedido do
+    /// Windows é outra conta, e sem isto ela seria barrada.
+    /// </summary>
+    public static EventWaitHandle CriarEvento(string nome, bool sinalizado = false)
+    {
+        using var eu = WindowsIdentity.GetCurrent();
+        var acesso = new EventWaitHandleSecurity();
+        acesso.AddAccessRule(new(eu.User!, EventWaitHandleRights.FullControl, AccessControlType.Allow));
+        acesso.AddAccessRule(new(new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null),
+            EventWaitHandleRights.Modify | EventWaitHandleRights.Synchronize, AccessControlType.Allow));
+        return EventWaitHandleAcl.Create(sinalizado, EventResetMode.AutoReset, nome, out _, acesso);
+    }
+
+    static readonly TimeSpan Limite = TimeSpan.FromMinutes(1);
+
     public static int Rodar(string programa, params string[] argumentos)
     {
         var inicio = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, programa)) { CreateNoWindow = true };
         foreach (var a in argumentos) inicio.ArgumentList.Add(a);
         using var p = Process.Start(inicio)!;
-        p.WaitForExit();
+        if (!p.WaitForExit(Limite)) // a janela de quem espera não fecha no meio da instalação
+        {
+            p.Kill();
+            throw new InvalidOperationException($"Uma etapa do Windows demorou demais e foi interrompida ({programa} {argumentos[0]}).");
+        }
         return p.ExitCode;
     }
 

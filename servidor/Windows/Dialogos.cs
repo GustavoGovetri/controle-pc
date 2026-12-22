@@ -42,32 +42,40 @@ sealed class Pergunta : Form
 sealed class Espera : Form
 {
     readonly Func<nint, bool> _trabalho;
+    readonly Ficha _ficha;
+    readonly string _emAndamento;
+    readonly Label _titulo = Janela.Rotulo("Esperando a sua confirmação..."), _texto = Janela.Rotulo(
+        "Responda \"Sim\" ao pedido do Windows, aqui no computador.\n\nSe ele não apareceu, clique no escudo que está piscando na barra de tarefas.");
+    readonly Button _desistir = Janela.Botao("Desistir");
     bool _pronto, _resultado;
 
     /// <summary>Falso se o usuário recusar, desistir ou se der erro.</summary>
-    public static bool Elevar(string argumentos)
+    /// <param name="argumentos">A opção da linha de comando; a ficha vai no fim.</param>
+    /// <param name="emAndamento">O que a janela diz quando não dá mais para desistir.</param>
+    public static bool Elevar(string argumentos, string emAndamento)
     {
         string? erro = null;
+        using var ficha = new Ficha();
         var certo = Rodar(janela =>
         {
-            try { return Sistema.Elevar(argumentos, janela); }
+            try { return Sistema.Elevar($"{argumentos} {ficha.Id}", janela); }
             catch (InvalidOperationException e) { erro = e.Message; return false; }
-        });
+        }, ficha, emAndamento);
         if (erro is not null) Programa.MostrarErro(erro);
         return certo;
     }
 
     /// <param name="trabalho">Recebe a janela que está esperando.</param>
-    internal static bool Rodar(Func<nint, bool> trabalho)
+    internal static bool Rodar(Func<nint, bool> trabalho, Ficha ficha, string emAndamento)
     {
-        using var espera = new Espera(trabalho);
+        using var espera = new Espera(trabalho, ficha, emAndamento);
         espera.ShowDialog();
         return espera._resultado;
     }
 
-    Espera(Func<nint, bool> trabalho)
+    Espera(Func<nint, bool> trabalho, Ficha ficha, string emAndamento)
     {
-        _trabalho = trabalho;
+        (_trabalho, _ficha, _emAndamento) = (trabalho, ficha, emAndamento);
         AutoScaleDimensions = new(96, 96);
         AutoScaleMode = AutoScaleMode.Dpi;
         (Font, Text) = (new("Segoe UI", 10), "Controle PC");
@@ -77,14 +85,11 @@ sealed class Espera : Form
         AutoSize = true;
         AutoSizeMode = AutoSizeMode.GrowAndShrink;
 
-        var titulo = Janela.Rotulo("Esperando a sua confirmação...");
-        titulo.Font = new("Segoe UI Semibold", 13);
-        var texto = Janela.Rotulo("Responda \"Sim\" ao pedido do Windows, aqui no computador.\n\nSe ele não apareceu, clique no escudo que está piscando na barra de tarefas.");
-        var desistir = Janela.Botao("Desistir");
-        desistir.Click += (_, _) => Close();
+        _titulo.Font = new("Segoe UI Semibold", 13);
+        _desistir.Click += (_, _) => Close();
 
         var tudo = new FlowLayoutPanel { AutoSize = true, FlowDirection = FlowDirection.TopDown, WrapContents = false, Padding = new(20) };
-        tudo.Controls.AddRange([titulo, texto, desistir]);
+        tudo.Controls.AddRange([_titulo, _texto, _desistir]);
         Controls.Add(tudo);
     }
 
@@ -100,9 +105,25 @@ sealed class Espera : Form
 
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
-        // A cópia que instala manda esta fechar. É preciso esperar a instalação acabar, para depois abrir a instalada.
-        if (e.CloseReason == CloseReason.ApplicationExitCall && !_pronto) e.Cancel = true;
+        if (!_pronto)
+            e.Cancel = e.CloseReason switch
+            {
+                CloseReason.WindowsShutDown or CloseReason.TaskManagerClosing => false,
+                // A cópia que instala manda esta fechar. É preciso esperar a instalação acabar, para depois abrir a instalada.
+                CloseReason.ApplicationExitCall => true,
+                _ => !Desistir(),
+            };
         base.OnFormClosing(e);
+    }
+
+    /// <summary>Falso se já responderam "Sim": aí o jeito é esperar o fim.</summary>
+    bool Desistir()
+    {
+        if (_ficha.Pegar()) return true;
+        _titulo.Text = _emAndamento;
+        _texto.Text = "Já começou e não dá mais para desistir. Espere um instante.";
+        _desistir.Enabled = false;
+        return false;
     }
 }
 

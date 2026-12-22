@@ -39,7 +39,7 @@ sealed class Janela : Form
         var iniciar = new CheckBox { Text = "Iniciar com o Windows", AutoSize = true, Checked = InicioComWindows.Ativo, Margin = new(3, 14, 3, 8) };
         iniciar.CheckedChanged += (_, _) => InicioComWindows.Ativo = iniciar.Checked;
 
-        _liberar.Click += (_, _) => { Espera.Elevar($"--liberar-firewall {_config.Porta}"); Atualizar(); };
+        _liberar.Click += (_, _) => { Espera.Elevar($"--liberar-firewall {_config.Porta}", "Liberando no firewall..."); Atualizar(); };
         _instalar.Click += (_, _) => Instalar();
         _instalar.Visible = !_local && !Instalacao.RodandoInstalado;
         var abrirPasta = Botao("Pasta dos controles");
@@ -127,6 +127,7 @@ sealed class Janela : Form
         _firewall.Text = liberado ? "Firewall: liberado para a rede local" : "Firewall: ainda não liberado para o celular";
         _liberar.Visible = !liberado;
         _admin.Text = _ajudante.Ligado ? "Janelas de administrador: o celular controla"
+            : _local ? "Janelas de administrador: desligado no modo de teste"
             : Instalacao.RodandoInstalado ? "Janelas de administrador: ligando o serviço..."
             : "Janelas de administrador: só depois de instalar";
 
@@ -142,7 +143,7 @@ sealed class Janela : Form
             "• Deixa o celular controlar também os pedidos de administrador e a tela de bloqueio, com um serviço do Windows.\n\n" +
             "O Windows vai pedir a sua confirmação. Dá para remover depois em Configurações > Aplicativos.",
             "Controle PC", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
-        return resposta == DialogResult.Yes && (Programa.AbrirInstalado = Espera.Elevar($"--instalar {_config.Porta}"));
+        return resposta == DialogResult.Yes && (Programa.AbrirInstalado = Espera.Elevar($"--instalar {_config.Porta}", "Instalando..."));
     }
 
     void Instalar()

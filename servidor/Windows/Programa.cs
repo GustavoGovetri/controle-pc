@@ -18,7 +18,7 @@ static class Programa
          --minimizado      abre só na bandeja
          --dados <pasta>   usa outra pasta em vez de %APPDATA%\ControlePC
          --local           atende só este PC, sem firewall nem anúncio (testes)
-         --servico, --ajudante, --instalar <porta>, --desinstalar, --liberar-firewall <porta>   uso interno */
+         --servico, --ajudante, --instalar <porta> <ficha>, --desinstalar, --liberar-firewall <porta> <ficha>   uso interno */
     [STAThread]
     static int Main(string[] args)
     {
@@ -44,11 +44,13 @@ static class Programa
             ApplicationConfiguration.Initialize();
             switch (args)
             {
-                case ["--instalar", var porta]:
+                case ["--instalar", var porta, var ficha]:
+                    if (!Ficha.Pegar(ficha)) return 1; // desistiram antes do "Sim"
                     FecharOutraCopia();
                     Instalacao.Instalar(int.Parse(porta));
                     return 0;
-                case ["--liberar-firewall", var porta]:
+                case ["--liberar-firewall", var porta, var ficha]:
+                    if (!Ficha.Pegar(ficha)) return 1;
                     Firewall.Liberar(int.Parse(porta), Environment.ProcessPath!);
                     return 0;
                 case ["--desinstalar"]:
@@ -86,7 +88,14 @@ static class Programa
 
     static void Abrir(string[] args)
     {
+        if (Instalacao.DeveAbrirInstalada(args, Instalacao.RodandoInstalado, File.Exists(Instalacao.Exe)))
+        {
+            Process.Start(new ProcessStartInfo(Instalacao.Exe, "--minimizado") { UseShellExecute = true })?.Dispose();
+            return;
+        }
         var local = args.Contains("--local");
+        // Aqui, e não na instalação: ela roda como administrador, que pode ser outra conta.
+        if (!local && Instalacao.RodandoInstalado) InicioComWindows.ApontarParaEsteExe();
         var i = Array.IndexOf(args, "--dados");
         var dados = i >= 0 && i + 1 < args.Length
             ? Path.GetFullPath(args[i + 1])
@@ -95,14 +104,14 @@ static class Programa
 
         if (!local && Instalacao.Desatualizada && MessageBox.Show("Este PC já tem outra versão do Controle PC instalada.\n\nTrocar por esta?",
                 "Controle PC", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
-            AbrirInstalado = Espera.Elevar($"--instalar {config.Porta}");
+            AbrirInstalado = Espera.Elevar($"--instalar {config.Porta}", "Instalando...");
 
         if (!AbrirInstalado)
         {
             // Abrir o programa de novo mostra a janela do que já está rodando.
             var sufixo = local ? ".teste" : "";
             using var mostrar = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\ControlePC.mostrar" + sufixo);
-            using var sair = new EventWaitHandle(false, EventResetMode.AutoReset, EventoSair + sufixo);
+            using var sair = Sistema.CriarEvento(EventoSair + sufixo);
             using var unico = new Mutex(false, @"Local\ControlePC.unico" + sufixo);
             try
             {
@@ -123,7 +132,7 @@ static class Programa
     {
         using var ajudante = new LigacaoComAjudante(Servico.Ligar);
         using var pasta = new PastaDeControles(Path.Combine(dados, "controles"), Assembly.GetExecutingAssembly());
-        using var servidor = new Servidor(new ComputadorWindows(ajudante), pasta, config, Environment.MachineName);
+        using var servidor = new Servidor(new ComputadorWindows(ajudante), pasta, config, Environment.MachineName) { AceitarLoopback = local };
         using var anuncio = new Anuncio();
         using var janela = new Janela(servidor, pasta, config, ajudante, local);
         servidor.PedirAprovacao = janela.PedirAprovacao;
@@ -151,7 +160,8 @@ static class Programa
         NetworkChange.NetworkAddressChanged += (_, _) => janela.NaJanela(Anunciar);
 
         ajudante.Mudou += () => janela.NaJanela(janela.Atualizar);
-        if (Instalacao.RodandoInstalado) ajudante.Iniciar();
+        // Nunca com --local: um programa daqui abriria a cópia instalada com uma senha dele e chegaria ao ajudante.
+        if (Instalacao.RodandoInstalado && !local) ajudante.Iniciar();
 
         var esperas = new[]
         {

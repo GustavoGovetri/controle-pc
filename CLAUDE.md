@@ -41,13 +41,13 @@ Precisa do SDK do .NET 10, do Android Studio e do SDK do Android (plataforma 37.
 
 ```powershell
 .\gerar.ps1                                    # tudo, em entrega\
-dotnet test servidor\Testes\Testes.csproj      # 60 testes
+dotnet test servidor\Testes\Testes.csproj      # 79 testes
 cd android; .\gradlew.bat testDebugUnitTest lintRelease   # 67 testes
 ```
 
 - O `JAVA_HOME` pode ser o `jbr` do Android Studio; o `gerar.ps1` já o define.
 - Sem a chave de assinatura, o `gerar.ps1` para na etapa do app. Use `.\gradlew.bat assembleDebug`, ou crie a sua chave e um `keystore.properties` com `storeFile`, `storePassword`, `keyAlias` e `keyPassword`.
-- Para testar o servidor sem mexer no firewall nem se anunciar na rede: `ControlePC.exe --local --minimizado --dados <pasta>`.
+- Para testar o servidor sem mexer no firewall nem se anunciar na rede: `ControlePC.exe --local --minimizado --dados <pasta>`. É também o único modo que aceita um emulador neste mesmo PC, e nele o ajudante do UAC fica desligado.
 
 ## Como funciona
 
@@ -60,6 +60,10 @@ Os controles (mídia, vídeo, apresentação etc.) são arquivos JSON no servido
 ### Só rede local
 
 `Rede.Aceita` recusa quem não vem de 10.x, 172.16–31.x ou 192.168.x. Isso é de propósito mais rígido que o firewall: a regra `localsubnet` do Windows inclui VPNs como a Radmin (26.x), onde pode haver gente de fora. O servidor só escuta IPv4.
+
+Também recusa conexões do próprio PC, por loopback ou por qualquer endereço dele. A senha e os `id` aprovados estão legíveis no `config.json`; sem isso, um programa qualquer da conta se passaria por um celular aprovado e, pelo ajudante, responderia "Sim" ao UAC. Só o `--local` aceita loopback, e com ele o ajudante não liga.
+
+**Isso reduz o risco, não o elimina.** Um programa da mesma conta ainda pode injetar código no Controle PC, ou conectar de um WSL, Docker ou máquina virtual, que têm outro endereço. Não descreva como proteção completa.
 
 ### Windows e o UAC
 
@@ -100,11 +104,14 @@ A instalação (`--instalar`, um único UAC) copia o programa, cria o serviço, 
 - No Linux, `ć` é colado, porque em português acento agudo e `c` formam `ç`.
 - `servidor/Directory.Build.props` tira dos executáveis o caminho das pastas de quem os gerou. Confira isso antes de publicar uma release.
 - A instalação travava ou quebrava com o Windows no modo escuro. `Application.SetColorMode` manda uma mensagem para a janela de outra cópia aberta do programa e espera a resposta, e essa cópia estava parada esperando o instalador. Por isso `SetColorMode` só é chamado no programa normal, depois do `Initialize`, e quem pede administrador espera pela classe `Espera`, que não congela a janela.
+- "Desistir" não impedia um "Sim" atrasado de instalar. Agora cada tentativa tem uma `Ficha` de uso único: quem a pega primeiro, a janela ou a cópia que roda como administrador, decide.
+- "Iniciar com o Windows" continuava abrindo a cópia de antes da instalação, que não liga o ajudante. A instalada corrige o caminho ao abrir, e a antiga chamada com `--minimizado` passa a vez para ela.
+- O app fechava ao tocar em "Ler QR code", só na versão release: o R8 retirava o construtor dos `ComponentRegistrar`, que o leitor do Google cria pelo nome. `proguard-rules.pro` os mantém. Não tem relação com a permissão da câmera, que o app não precisa ter. Conferido num Xiaomi com Android 14.
 - `instalar.sh` e `gradlew` precisam de fim de linha LF; o `.gitattributes` cuida disso.
 
 ## O que foi testado
 
-- **Automáticos:** 60 testes do servidor e 67 do app, todos aprovados.
+- **Automáticos:** 79 testes do servidor e 67 do app, todos aprovados.
 - **UAC de verdade**, com o programa instalado: dois pedidos respondidos com "Não" pela rede, um com Esc e outro com clique do mouse.
 - **App em emulador com Android 16:** gestos, teclas e digitação (na versão 1); senha certa e errada, aprovação, recusa, QR code com a senha e teclas do Linux (na versão 2, com o servidor Windows real ou um servidor de mentira).
 - **Programa Linux aberto no Windows:** a janela, o ícone da bandeja e a entrada com senha funcionaram.

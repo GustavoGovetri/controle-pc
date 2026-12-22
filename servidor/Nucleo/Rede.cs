@@ -41,10 +41,27 @@ static class Rede
 
     /// <summary>
     /// Só aceita quem está na rede de casa. A regra de "rede local" do firewall inclui VPNs como a Radmin, onde
-    /// pode haver gente de fora.
+    /// pode haver gente de fora. Recusa também este próprio PC: um programa daqui consegue ler a senha no config.json, e
+    /// pelo ajudante responderia aos pedidos de administrador.
     /// </summary>
-    public static bool Aceita(IPEndPoint? daqui, IPEndPoint? deLa) =>
-        daqui is not null && deLa is not null && (IPAddress.IsLoopback(deLa.Address) || RedeLocal(daqui.Address) && RedeLocal(deLa.Address));
+    /// <param name="destePc">Endereços deste PC; ver <see cref="TodosOsEnderecos"/>.</param>
+    /// <param name="aceitarLoopback">Só para testes, em que o "celular" roda neste PC.</param>
+    public static bool Aceita(IPEndPoint? daqui, IPEndPoint? deLa, IEnumerable<IPAddress> destePc, bool aceitarLoopback = false)
+    {
+        if (daqui is null || deLa is null) return false;
+        if (IPAddress.IsLoopback(deLa.Address)) return aceitarLoopback;
+        return RedeLocal(daqui.Address) && RedeLocal(deLa.Address) && !destePc.Contains(deLa.Address);
+    }
+
+    /// <summary>
+    /// Todo IPv4 deste PC, sem os filtros de <see cref="Enderecos"/>: aqui um endereço esquecido seria uma brecha.
+    /// Consulta as placas só quando é percorrido, e de novo a cada vez, porque os endereços mudam.
+    /// </summary>
+    public static IEnumerable<IPAddress> TodosOsEnderecos() =>
+        from placa in NetworkInterface.GetAllNetworkInterfaces()
+        from endereco in placa.GetIPProperties().UnicastAddresses
+        where endereco.Address.AddressFamily == AddressFamily.InterNetwork
+        select endereco.Address;
 
     /// <summary>Conteúdo do QR code: endereço, nome e senha. Quem vê a tela do PC não precisa digitar nada.</summary>
     public static string Convite(string endereco, int porta, string nome, string senha) =>

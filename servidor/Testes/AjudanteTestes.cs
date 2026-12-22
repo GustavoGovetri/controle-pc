@@ -10,11 +10,12 @@ public sealed class AjudanteTestes
     {
         var saiu = new TaskCompletionSource<Exception?>();
         var ligado = new TaskCompletionSource();
+        var canal = "ControlePC.teste." + Guid.NewGuid().ToString("N");
         var ligacao = new LigacaoComAjudante(_ => new Thread(() =>
         {
-            try { Ajudante.Rodar(); saiu.TrySetResult(null); }
+            try { Ajudante.Rodar(canal); saiu.TrySetResult(null); }
             catch (Exception e) { saiu.TrySetResult(e); }
-        }).Start());
+        }).Start(), canal);
         ligacao.Mudou += () => ligado.TrySetResult();
         var pc = new ComputadorWindows(ligacao);
         ligacao.Iniciar();
