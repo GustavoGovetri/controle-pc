@@ -85,7 +85,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app), PadOutput {
 
     /** O roteador deu outro IP a um PC conhecido: guarda o novo e, se a tentativa estava no antigo, troca. */
     private fun onDiscovered(pc: Pc) {
-        val old = store.pcs.value.find { it.name == pc.name && !it.sameAddress(pc) } ?: return
+        val old = pc.outdatedIn(store.pcs.value) ?: return
         if (!network.isOnLocalNetwork(pc.host)) return
         val trying = when (val state = link.state.value) {
             is LinkState.Connecting -> state.pc
@@ -96,7 +96,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app), PadOutput {
         if (trying?.sameAddress(old) == true) link.connect(pc)
     }
 
-    fun switchPc() {
+    /** Volta para a tela de conexão e fica nela até o usuário escolher um PC. */
+    fun disconnect() {
         openControl = null
         modifiers.clear()
         link.disconnect()

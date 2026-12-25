@@ -11,7 +11,27 @@ enum class Os { Windows, Linux }
 data class Pc(val name: String, val host: String, val port: Int = DEFAULT_PORT, val os: Os = Os.Windows) {
     val address: String get() = if (port == DEFAULT_PORT) host else "$host:$port"
 
+    /** O endereço só vale com o Tailscale ligado, e aí funciona de qualquer lugar. 100.64.0.0/10 é a faixa dele. */
+    val viaTailscale: Boolean
+        get() {
+            if (host.endsWith(".ts.net", ignoreCase = true)) return true
+            val numbers = host.split('.').map { it.toIntOrNull() }
+            return numbers.size == 4 && numbers[0] == 100 && numbers[1] in 64..127
+        }
+
     fun sameAddress(other: Pc) = host == other.host && port == other.port
+
+    /** O mesmo PC pode ficar guardado duas vezes: pela rede de casa e pelo Tailscale. */
+    private fun sameEntry(other: Pc) = name == other.name && viaTailscale == other.viaTailscale
+
+    /** Põe este PC no começo da lista de usados, no lugar do que havia dele. */
+    fun rememberedIn(pcs: List<Pc>) = listOf(this) + pcs.filterNot { it.sameAddress(this) || sameEntry(it) }
+
+    /** A entrada deste PC que ficou com um IP antigo; nulo se não há. */
+    fun outdatedIn(pcs: List<Pc>) = pcs.find { sameEntry(it) && !it.sameAddress(this) }
+
+    /** O PC trocou de IP: atualiza o endereço sem mudar a ordem. */
+    fun updatedIn(pcs: List<Pc>) = pcs.map { if (sameEntry(it)) this else it }
 }
 
 /** Aceita `192.168.0.10`, `PC-SALA` ou `pc.local`, com `:porta` opcional. */

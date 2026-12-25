@@ -10,20 +10,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Mouse
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.ShortNavigationBar
 import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.derivedStateOf
@@ -61,7 +59,7 @@ fun MainScreen(model: AppViewModel, pc: Pc, online: Boolean) {
     val settings by model.store.settings.collectAsStateWithLifecycle()
     KeepScreenOn(settings.keepScreenOn)
 
-    val status = @Composable { StatusBar(pc, online, compact = landscape && typing, model::switchPc) }
+    val status = @Composable { StatusBar(pc, online, compact = landscape && typing, model::disconnect) }
     val content = @Composable { modifier: Modifier ->
         when (tab) {
             Tab.Pad -> PadScreen(model, Keys.of(pc.os), landscape, modifier)
@@ -100,7 +98,7 @@ fun MainScreen(model: AppViewModel, pc: Pc, online: Boolean) {
 }
 
 @Composable
-private fun StatusBar(pc: Pc, online: Boolean, compact: Boolean, onSwitch: () -> Unit) = Row(
+private fun StatusBar(pc: Pc, online: Boolean, compact: Boolean, onDisconnect: () -> Unit) = Row(
     Modifier.fillMaxWidth().height(if (compact) 24.dp else 48.dp).padding(start = 16.dp, end = 4.dp),
     horizontalArrangement = Arrangement.spacedBy(10.dp),
     verticalAlignment = Alignment.CenterVertically,
@@ -113,9 +111,7 @@ private fun StatusBar(pc: Pc, online: Boolean, compact: Boolean, onSwitch: () ->
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
     )
-    if (!compact) {
-        IconButton(onSwitch, Modifier.size(48.dp)) { Icon(Icons.Rounded.SwapHoriz, "Desconectar e trocar de PC") }
-    }
+    if (!compact) TextButton(onDisconnect) { Text("Desconectar") }
 }
 
 @Composable

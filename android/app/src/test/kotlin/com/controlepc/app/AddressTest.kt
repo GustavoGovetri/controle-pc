@@ -3,6 +3,7 @@ package com.controlepc.app
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AddressTest {
@@ -21,6 +22,32 @@ class AddressTest {
             "192.168.0.10:70000", "192.168.0.10:abc", "192.168..10", "192 168 0 10", "-pc", "99999999999.1.1.1",
         )
         for (text in wrong) assertNull(text, parseAddress(text))
+    }
+
+    @Test
+    fun `reconhece endereco do tailscale`() {
+        for (host in listOf("100.64.0.1", "100.100.1.2", "100.127.255.254", "pc-sala.exemplo.ts.net")) {
+            assertTrue(host, Pc("PC", host).viaTailscale)
+        }
+        for (host in listOf("192.168.0.10", "100.63.0.1", "100.128.0.1", "10.100.64.1", "100.64", "pc-sala")) {
+            assertFalse(host, Pc("PC", host).viaTailscale)
+        }
+    }
+
+    @Test
+    fun `mesmo pc fica guardado pela rede de casa e pelo tailscale`() {
+        val home = Pc("PC-SALA", "192.168.0.10")
+        val tailscale = Pc("PC-SALA", "100.100.1.2")
+        val other = Pc("PC-QUARTO", "192.168.0.20")
+        assertEquals(listOf(tailscale, home, other), tailscale.rememberedIn(listOf(home, other)))
+        assertEquals(listOf(home, tailscale), home.rememberedIn(listOf(tailscale, home)))
+
+        // O roteador deu outro IP: muda só o da rede de casa.
+        val moved = Pc("PC-SALA", "192.168.0.11")
+        assertEquals(home, moved.outdatedIn(listOf(tailscale, home)))
+        assertEquals(listOf(tailscale, moved), moved.updatedIn(listOf(tailscale, home)))
+        assertEquals(listOf(moved, tailscale), moved.rememberedIn(listOf(tailscale, home)))
+        assertNull(moved.outdatedIn(listOf(tailscale)))
     }
 
     @Test

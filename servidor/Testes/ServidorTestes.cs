@@ -420,14 +420,31 @@ public sealed partial class ControlesTestes
     [InlineData("192.168.0.2", "10.0.0.7", false)]      // este PC, pelo endereço de outra placa
     [InlineData("192.168.0.2", "8.8.8.8", false)]       // porta aberta no roteador
     [InlineData("26.10.20.30", "26.1.2.3", false)]      // Radmin VPN
-    public void So_aceita_outro_aparelho_da_rede_local(string daqui, string deLa, bool aceita) =>
+    [InlineData("100.100.1.2", "100.64.0.1", true)]     // Tailscale
+    [InlineData("100.100.1.2", "100.127.255.254", true)]
+    [InlineData("100.100.1.2", "100.63.0.1", false)]    // fora da faixa do Tailscale
+    [InlineData("100.100.1.2", "100.128.0.1", false)]
+    [InlineData("100.100.1.2", "8.8.8.8", false)]
+    [InlineData("100.100.1.2", "100.100.1.2", false)]   // este PC, pelo Tailscale
+    [InlineData("100.70.0.9", "100.64.0.1", false)]     // mesma faixa, mas da operadora: a placa não é do Tailscale
+    [InlineData("192.168.0.2", "100.64.0.1", false)]
+    public void So_aceita_outro_aparelho_da_rede_local_ou_do_Tailscale(string daqui, string deLa, bool aceita) =>
         Assert.Equal(aceita, Rede.Aceita(new(IPAddress.Parse(daqui), 9600), new(IPAddress.Parse(deLa), 50000),
-            [IPAddress.Parse("192.168.0.2"), IPAddress.Parse("10.0.0.7")]));
+            [IPAddress.Parse("192.168.0.2"), IPAddress.Parse("10.0.0.7"), IPAddress.Parse("100.100.1.2")], [IPAddress.Parse("100.100.1.2")]));
+
+    [Theory]
+    [InlineData("Tailscale", "Tailscale Tunnel", true)]
+    [InlineData("Rede 2", "Tailscale Tunnel", true)]    // placa renomeada
+    [InlineData("tailscale0", "tailscale0", true)]      // Linux
+    [InlineData("Ethernet", "Realtek PCIe GbE", false)]
+    [InlineData("Radmin VPN", "Famatech Radmin VPN Ethernet Adapter", false)]
+    public void Reconhece_a_placa_do_Tailscale(string nome, string descricao, bool tailscale) =>
+        Assert.Equal(tailscale, Rede.PlacaDoTailscale(nome, descricao));
 
     [Fact]
     public void Modo_de_teste_aceita_loopback_e_mais_nada_de_diferente()
     {
-        static bool Aceita(string daqui, string deLa) => Rede.Aceita(new(IPAddress.Parse(daqui), 9600), new(IPAddress.Parse(deLa), 50000), [], aceitarLoopback: true);
+        static bool Aceita(string daqui, string deLa) => Rede.Aceita(new(IPAddress.Parse(daqui), 9600), new(IPAddress.Parse(deLa), 50000), [], [], aceitarLoopback: true);
         Assert.True(Aceita("127.0.0.1", "127.0.0.1"));
         Assert.False(Aceita("192.168.0.2", "8.8.8.8"));
     }

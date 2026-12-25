@@ -1,6 +1,6 @@
 # Controle PC: contexto do projeto
 
-Este arquivo resume a conversa em que o projeto foi feito, para outra sessão do Claude continuar sem ter que redescobrir nada. Situação em 22/12/2026, versão 2.0.1.
+Este arquivo resume a conversa em que o projeto foi feito, para outra sessão do Claude continuar sem ter que redescobrir nada. Situação em 22/12/2026, versão 2.0.1. As mudanças da 2.1.0 são de 25/12/2026.
 
 ## O que é
 
@@ -10,7 +10,7 @@ O dono do projeto fala português do Brasil. Responda em pt-BR; a interface, os 
 
 ## Decisões do dono (não reabrir sem motivo)
 
-- **Uso pessoal, só em rede local.** Não vai para a Play Store nem para a Microsoft Store.
+- **Uso pessoal, só em rede local.** Não vai para a Play Store nem para a Microsoft Store. A 2.1.0 abriu uma exceção para o Tailscale, a pedido de `gabrielniimi`.
 - **Genérico:** os executáveis têm de funcionar em qualquer PC e celular, sem instalar dependências. Nada fixo de uma máquina só.
 - **Segurança:** a versão 1 não tinha senha, por escolha dele. Quando o servidor passou a controlar o UAC, ele pediu **senha e também aprovação** de cada celular no PC, porque sem isso qualquer aparelho da rede poderia virar administrador. O que é digitado continua sem criptografia (sem TLS).
 - **Linux:** o alvo é CachyOS com KDE Plasma em Wayland. Ele pediu para **não testar em máquina virtual**. Não proponha VM nem WSL: confira contra as fontes do KDE e do kernel e peça a saída de `controle-pc --testar`.
@@ -41,8 +41,8 @@ Precisa do SDK do .NET 10, do Android Studio e do SDK do Android (plataforma 37.
 
 ```powershell
 .\gerar.ps1                                    # tudo, em entrega\
-dotnet test servidor\Testes\Testes.csproj      # 79 testes
-cd android; .\gradlew.bat testDebugUnitTest lintRelease   # 67 testes
+dotnet test servidor\Testes\Testes.csproj      # 92 testes
+cd android; .\gradlew.bat testDebugUnitTest lintRelease   # 69 testes
 ```
 
 - O `JAVA_HOME` pode ser o `jbr` do Android Studio; sem `JAVA_HOME`, o `gerar.ps1` usa esse.
@@ -62,6 +62,10 @@ Os controles (mídia, vídeo, apresentação etc.) são arquivos JSON no servido
 ### Só rede local
 
 `Rede.Aceita` recusa quem não vem de 10.x, 172.16–31.x ou 192.168.x. Isso é de propósito mais rígido que o firewall: a regra `localsubnet` do Windows inclui VPNs como a Radmin (26.x), onde pode haver gente de fora. O servidor só escuta IPv4.
+
+**Tailscale:** a faixa 100.64.0.0/10 é aceita só quando a conexão chega pela placa do Tailscale, reconhecida pelo nome. A faixa sozinha não basta, porque operadoras também a usam entre clientes. Senha e aprovação valem igual, mas todo aparelho da mesma conta do Tailscale, ou com quem o PC foi compartilhado, consegue tentar entrar. O firewall não precisou mudar no Windows: o Tailscale cria a própria regra (`Tailscale-In`), que vale com a placa dele como rede privada. No Linux isso não foi testado.
+
+O app guarda o mesmo PC duas vezes, pela rede de casa e pelo Tailscale (`Pc.viaTailscale`). Sem isso, a descoberta automática trocava o endereço do Tailscale pelo da rede de casa.
 
 Também recusa conexões do próprio PC, por loopback ou por qualquer endereço dele. A senha e os `id` aprovados estão legíveis no `config.json`; sem isso, um programa qualquer da conta se passaria por um celular aprovado e, pelo ajudante, responderia "Sim" ao UAC. Só o `--local` aceita loopback, e com ele o ajudante não liga.
 
@@ -93,6 +97,7 @@ A instalação (`--instalar`, um único UAC) copia o programa, cria o serviço, 
 2. **Versão 1 (21 e 22/12).** Servidor Windows e app, sem senha, com touchpad, teclado, atalhos e controles.
 3. **Versão 2 (22/12).** O dono relatou que o controle parava com a janela do UAC aberta. Vieram a correção, a senha com aprovação, a redução de memória, o servidor Linux e as mudanças no app (senha, espera pela aprovação, teclas "Meta" quando o PC é Linux).
 4. **Versão 2.0.1 (22/12).** Correções enviadas por `gabrielniimi` no pull request 1: trava ao instalar no modo escuro, app que fechava ao ler o QR code, início com o Windows e recusa de conexões do próprio PC.
+5. **Versão 2.1.0 (25/12).** Conexão pelo Tailscale e botão "Desconectar" com texto no app; antes era só um ícone de setas, que o usuário não reconheceu.
 
 ## Problemas já resolvidos (para não voltarem)
 
@@ -114,7 +119,7 @@ A instalação (`--instalar`, um único UAC) copia o programa, cria o serviço, 
 
 ## O que foi testado
 
-- **Automáticos:** 79 testes do servidor e 67 do app, todos aprovados.
+- **Automáticos:** 92 testes do servidor e 69 do app, todos aprovados.
 - **UAC de verdade**, com o programa instalado: dois pedidos respondidos com "Não" pela rede, um com Esc e outro com clique do mouse.
 - **App em emulador com Android 16:** gestos, teclas e digitação (na versão 1); senha certa e errada, aprovação, recusa, QR code com a senha e teclas do Linux (na versão 2, com o servidor Windows real ou um servidor de mentira).
 - **Programa Linux aberto no Windows:** a janela, o ícone da bandeja e a entrada com senha funcionaram.

@@ -20,8 +20,8 @@ android {
         minSdk = 26
         // 36 de propósito: com 37 o Android passa a exigir a permissão ACCESS_LOCAL_NETWORK.
         targetSdk = 36
-        versionCode = 3
-        versionName = "2.0.1"
+        versionCode = 4
+        versionName = "2.1.0"
     }
 
     signingConfigs {

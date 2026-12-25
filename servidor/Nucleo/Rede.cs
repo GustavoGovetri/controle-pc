@@ -27,6 +27,13 @@ static class Rede
     public static bool RedeLocal(IPAddress ip) =>
         ip.GetAddressBytes() is [10, ..] or [192, 168, ..] or [172, >= 16 and <= 31, ..];
 
+    /// <summary>100.64.0.0/10. Algumas operadoras usam a mesma faixa; por isso ela só vale na placa do Tailscale.</summary>
+    static bool FaixaDoTailscale(IPAddress ip) => ip.GetAddressBytes() is [100, >= 64 and <= 127, ..];
+
+    /// <summary>"Tailscale" e "Tailscale Tunnel" no Windows, "tailscale0" no Linux. Criar uma placa exige administrador.</summary>
+    internal static bool PlacaDoTailscale(string nome, string descricao) =>
+        nome.StartsWith("tailscale", StringComparison.OrdinalIgnoreCase) || descricao.StartsWith("tailscale", StringComparison.OrdinalIgnoreCase);
+
     // "Conectar" um socket UDP não envia nada; só faz o Windows escolher a placa de saída.
     static IPAddress? SaidaParaInternet()
     {
@@ -40,17 +47,21 @@ static class Rede
     }
 
     /// <summary>
-    /// Só aceita quem está na rede de casa. A regra de "rede local" do firewall inclui VPNs como a Radmin, onde
-    /// pode haver gente de fora. Recusa também este próprio PC: um programa daqui consegue ler a senha no config.json, e
-    /// pelo ajudante responderia aos pedidos de administrador.
+    /// Só aceita quem está na rede de casa ou no Tailscale do usuário, onde só entram os aparelhos que ele autorizou. A
+    /// regra de "rede local" do firewall inclui VPNs como a Radmin, onde pode haver gente de fora. Recusa também este
+    /// próprio PC: um programa daqui consegue ler a senha no config.json, e pelo ajudante responderia aos pedidos de
+    /// administrador.
     /// </summary>
     /// <param name="destePc">Endereços deste PC; ver <see cref="TodosOsEnderecos"/>.</param>
+    /// <param name="noTailscale">Endereços deste PC na placa do Tailscale; ver <see cref="EnderecosNoTailscale"/>.</param>
     /// <param name="aceitarLoopback">Só para testes, em que o "celular" roda neste PC.</param>
-    public static bool Aceita(IPEndPoint? daqui, IPEndPoint? deLa, IEnumerable<IPAddress> destePc, bool aceitarLoopback = false)
+    public static bool Aceita(IPEndPoint? daqui, IPEndPoint? deLa, IEnumerable<IPAddress> destePc, IEnumerable<IPAddress> noTailscale, bool aceitarLoopback = false)
     {
         if (daqui is null || deLa is null) return false;
         if (IPAddress.IsLoopback(deLa.Address)) return aceitarLoopback;
-        return RedeLocal(daqui.Address) && RedeLocal(deLa.Address) && !destePc.Contains(deLa.Address);
+        if (destePc.Contains(deLa.Address)) return false;
+        return RedeLocal(daqui.Address) && RedeLocal(deLa.Address)
+            || FaixaDoTailscale(deLa.Address) && noTailscale.Contains(daqui.Address);
     }
 
     /// <summary>
@@ -59,6 +70,14 @@ static class Rede
     /// </summary>
     public static IEnumerable<IPAddress> TodosOsEnderecos() =>
         from placa in NetworkInterface.GetAllNetworkInterfaces()
+        from endereco in placa.GetIPProperties().UnicastAddresses
+        where endereco.Address.AddressFamily == AddressFamily.InterNetwork
+        select endereco.Address;
+
+    /// <summary>Vazio sem o Tailscale ligado. Também consulta as placas a cada vez que é percorrido.</summary>
+    public static IEnumerable<IPAddress> EnderecosNoTailscale() =>
+        from placa in NetworkInterface.GetAllNetworkInterfaces()
+        where PlacaDoTailscale(placa.Name, placa.Description)
         from endereco in placa.GetIPProperties().UnicastAddresses
         where endereco.Address.AddressFamily == AddressFamily.InterNetwork
         select endereco.Address;
