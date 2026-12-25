@@ -162,7 +162,7 @@ private fun StatusCard(model: AppViewModel, state: LinkState) {
             Text(state.error, Modifier.padding(top = 4.dp), color = colors.onErrorContainer)
             TextButton({ model.link.connect(state.pc) }, Modifier.align(Alignment.End)) { Text("Tentar de novo") }
         }
-        else -> Hint("Abra o Controle PC no computador. O celular e o PC precisam estar na mesma rede.")
+        else -> Hint("Abra o Controle PC no computador. O celular e o PC precisam estar na mesma rede ou no mesmo Tailscale.")
     }
 }
 
@@ -202,7 +202,11 @@ private fun PcRow(pc: Pc, nearby: Boolean, onClick: () -> Unit, onRemove: (() ->
         Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
             Text(pc.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
-                if (nearby) "${pc.address} · na rede agora" else pc.address,
+                when {
+                    nearby -> "${pc.address} · na rede agora"
+                    pc.viaTailscale -> "${pc.address} · Tailscale"
+                    else -> pc.address
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.onSurfaceVariant,
             )

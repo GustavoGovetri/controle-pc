@@ -62,12 +62,11 @@ class Store(context: Context) : PasswordKeys {
         }
     }
 
-    fun remember(pc: Pc) = savePcs(listOf(pc) + _pcs.value.filterNot { it.sameAddress(pc) || it.name == pc.name })
+    fun remember(pc: Pc) = savePcs(pc.rememberedIn(_pcs.value))
 
     fun forget(pc: Pc) = savePcs(_pcs.value - pc)
 
-    /** O PC trocou de IP: atualiza o endereço sem mudar a ordem. */
-    fun updateAddress(found: Pc) = savePcs(_pcs.value.map { if (it.name == found.name) found else it })
+    fun updateAddress(found: Pc) = savePcs(found.updatedIn(_pcs.value))
 
     private fun savePcs(pcs: List<Pc>) {
         if (pcs == _pcs.value) return

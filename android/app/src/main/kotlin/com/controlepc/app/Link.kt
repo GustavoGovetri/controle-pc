@@ -164,7 +164,7 @@ class Link(
                     error is EntryStopped -> error.state
                     _state.value is LinkState.Pending ->
                         LinkState.Failed(pc, "A conexão caiu antes de alguém clicar em Permitir no computador.")
-                    _state.value is LinkState.Connecting -> LinkState.Failed(pc, connectionError(error))
+                    _state.value is LinkState.Connecting -> LinkState.Failed(pc, connectionError(pc, error))
                     else -> null // já esteve conectado
                 }
                 if (end != null) {
@@ -316,7 +316,7 @@ private class NotOurServerException : IOException()
 /** A entrada acabou sem acesso, e insistir sozinho não adianta: o app fica em [state] até o usuário agir. */
 private class EntryStopped(val state: LinkState) : IOException()
 
-private fun connectionError(error: IOException): String {
+private fun connectionError(pc: Pc, error: IOException): String {
     val errno = generateSequence<Throwable>(error) { it.cause }.filterIsInstance<ErrnoException>().firstOrNull()?.errno
     return when {
         error is NotOurServerException ->
@@ -325,6 +325,9 @@ private fun connectionError(error: IOException): String {
             "Endereço não encontrado. Confira o que foi digitado ou use o IP mostrado na janela do servidor."
         errno == OsConstants.ECONNREFUSED ->
             "O PC está ligado, mas o servidor não respondeu. Abra o Controle PC no computador e confira a porta."
+        pc.viaTailscale ->
+            "O PC não respondeu pelo Tailscale. Confira se ele está ligado no celular e no PC, com a mesma conta, " +
+                "e se o Controle PC está aberto no computador."
         errno == OsConstants.ENETUNREACH || errno == OsConstants.EHOSTUNREACH ->
             "O celular não achou caminho até o PC. Ligue o Wi-Fi na mesma rede do computador."
         else ->

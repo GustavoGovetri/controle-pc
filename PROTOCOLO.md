@@ -8,7 +8,7 @@ Uso pessoal em rede local: com senha e aprovação do celular, mas sem criptogra
 - TCP, porta padrão **9600**, com `TCP_NODELAY` nos dois lados.
 - Cada mensagem é um objeto JSON em UTF-8, em uma única linha terminada por `\n`. Máximo de 64 KB por linha.
 - O campo `t` diz o tipo da mensagem. Tipos e campos desconhecidos são ignorados.
-- O servidor só aceita conexões de endereços de rede local (10.x, 172.16–31.x, 192.168.x).
+- O servidor só aceita conexões de endereços de rede local (10.x, 172.16–31.x, 192.168.x) e, pela placa do Tailscale, da faixa dele (100.64.0.0/10).
 - A conexão começa pela entrada (abaixo), que tem de chegar ao fim da senha em até 10 s.
 - Depois da senha, o app manda `ping` a cada 5 s. O servidor fecha a conexão depois de 15 s sem receber nada; o app faz o mesmo.
 - Quando a conexão cai, o servidor solta os botões do mouse que ficaram pressionados por ela.

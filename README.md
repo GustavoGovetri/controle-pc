@@ -8,9 +8,9 @@ App Android que controla o computador pela rede local: touchpad, teclado, atalho
 
 O programa do PC fica na bandeja e recebe os comandos do celular. Na primeira conexão, você digita no app a senha que aparece no PC (ou lê o QR code) e clica em "Permitir" no computador.
 
-- **Só rede local:** conexões de fora são recusadas.
+- **Só rede local ou Tailscale:** outras conexões de fora são recusadas. Com o [Tailscale](https://tailscale.com) no PC e no celular, digite no app o IP 100.x que aparece na janela do PC.
 - **Senha e aprovação** para cada celular. Um celular aprovado também pode responder aos pedidos de administrador do Windows, então aprove só os seus.
-- **Sem criptografia:** o que você digita pode ser lido por quem capturar o tráfego da mesma rede. Evite usar em Wi-Fi público.
+- **Sem criptografia:** o que você digita pode ser lido por quem capturar o tráfego da mesma rede. Evite usar em Wi-Fi público. Pelo Tailscale, a conexão é criptografada por ele.
 - **Controles editáveis:** os botões são arquivos JSON no PC; o formato está em [PROTOCOLO.md](PROTOCOLO.md).
 
 ## Gerar os programas

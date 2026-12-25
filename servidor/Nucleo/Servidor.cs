@@ -58,7 +58,8 @@ sealed class Servidor(IComputador pc, PastaDeControles pasta, Configuracao confi
     async Task Atender(TcpClient tcp)
     {
         using var _ = tcp;
-        if (!Rede.Aceita(tcp.Client.LocalEndPoint as IPEndPoint, tcp.Client.RemoteEndPoint as IPEndPoint, Rede.TodosOsEnderecos(), AceitarLoopback)) return;
+        if (!Rede.Aceita(tcp.Client.LocalEndPoint as IPEndPoint, tcp.Client.RemoteEndPoint as IPEndPoint,
+            Rede.TodosOsEnderecos(), Rede.EnderecosNoTailscale(), AceitarLoopback)) return;
         tcp.NoDelay = true;
         using var prazo = CancellationTokenSource.CreateLinkedTokenSource(_fim.Token);
         using var cliente = new Cliente(tcp.GetStream(), ((IPEndPoint)tcp.Client.RemoteEndPoint!).Address, prazo);
